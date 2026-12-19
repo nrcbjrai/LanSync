@@ -1,0 +1,16 @@
+# Build outputs (publish LanSync.exe via GitHub Releases instead)
+dist/*.exe
+bin/
+obj/
+
+# Test & temporary files
+_e2e_tmp/
+*.tmp
+*.lansync.tmp
+
+# IDE & OS files
+.vs/
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store

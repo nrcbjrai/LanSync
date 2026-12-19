@@ -1,0 +1,1222 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LanSync — LAN Folder Sync</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --surface: #1e293b;
+    --surface2: #273549;
+    --border: #334155;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --accent: #3b82f6;
+    --accent-hover: #2563eb;
+    --green: #22c55e;
+    --green-bg: rgba(34,197,94,0.14);
+    --amber: #f59e0b;
+    --amber-bg: rgba(245,158,11,0.15);
+    --red: #ef4444;
+    --red-bg: rgba(239,68,68,0.15);
+    --purple: #a855f7;
+    --purple-bg: rgba(168,85,247,0.15);
+    --cyan: #06b6d4;
+    --cyan-bg: rgba(6,182,212,0.15);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 13.5px;
+    line-height: 1.45;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+  button {
+    font-family: inherit;
+    font-size: 13px;
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--text);
+    padding: 6px 12px;
+    border-radius: 7px;
+    transition: all 0.15s;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  button:hover:not(:disabled) { background: #334155; border-color: #475569; }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  button.primary:hover:not(:disabled) { background: var(--accent-hover); }
+  button.success { background: #16a34a; border-color: #16a34a; color: #fff; font-weight: 600; }
+  button.success:hover:not(:disabled) { background: #15803d; }
+  button.danger { background: #dc2626; border-color: #dc2626; color: #fff; font-weight: 600; }
+  button.danger:hover:not(:disabled) { background: #b91c1c; }
+  button.sm { padding: 4px 9px; font-size: 12px; }
+  input[type="text"], select, textarea {
+    font-family: inherit;
+    font-size: 13px;
+    background: #0b1220;
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 7px 10px;
+    outline: none;
+  }
+  input[type="text"]:focus, select:focus, textarea:focus { border-color: var(--accent); }
+  input[type="checkbox"] { width: 15px; height: 15px; accent-color: var(--accent); cursor: pointer; }
+
+  /* Header */
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand-icon {
+    width: 32px; height: 32px; border-radius: 8px;
+    background: linear-gradient(135deg, #3b82f6, #06b6d4);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: 16px; color: #fff;
+  }
+  .brand h1 { font-size: 16px; font-weight: 700; }
+  .self-badge {
+    background: #0b1220;
+    border: 1px solid var(--border);
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .self-badge strong { color: var(--cyan); }
+  .header-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+  /* Main Container */
+  main { padding: 14px 18px; flex: 1; display: flex; flex-direction: column; gap: 12px; max-width: 1600px; width: 100%; margin: 0 auto; }
+
+  /* Pair Setup Grid */
+  .pair-grid {
+    display: grid;
+    grid-template-columns: 1fr 220px 1fr;
+    gap: 12px;
+    align-items: stretch;
+  }
+  @media (max-width: 960px) { .pair-grid { grid-template-columns: 1fr; } }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .card-title {
+    display: flex; align-items: center; justify-content: space-between;
+    font-weight: 600; font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px;
+  }
+  .row { display: flex; gap: 6px; align-items: center; }
+  .row > input[type="text"], .row > select { flex: 1; min-width: 0; }
+
+  /* Direction Card */
+  .dir-card {
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    gap: 8px;
+  }
+  .dir-toggle {
+    display: flex; flex-direction: column; gap: 6px; width: 100%;
+  }
+  .dir-btn {
+    width: 100%; justify-content: center; padding: 8px 10px; font-weight: 600;
+    background: #0b1220; border: 1px solid var(--border);
+  }
+  .dir-btn.active {
+    background: rgba(59,130,246,0.2);
+    border-color: var(--accent);
+    color: #93c5fd;
+  }
+  .mode-select { width: 100%; font-size: 12px; padding: 5px 8px; }
+
+  /* Peer status pill */
+  .status-pill {
+    font-size: 11.5px; padding: 2px 8px; border-radius: 999px; font-weight: 600;
+  }
+  .pill-ok { background: var(--green-bg); color: var(--green); }
+  .pill-warn { background: var(--amber-bg); color: var(--amber); }
+  .pill-err { background: var(--red-bg); color: var(--red); }
+  .pill-neutral { background: rgba(148,163,184,0.15); color: var(--muted); }
+
+  /* Controls Bar */
+  .controls-bar {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .controls-left, .controls-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .check-label { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; cursor: pointer; user-select: none; }
+
+  /* Warning Banner */
+  .banner {
+    padding: 9px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .banner.warn { background: var(--amber-bg); border: 1px solid rgba(245,158,11,0.4); color: #fcd34d; display: flex; }
+  .banner.err { background: var(--red-bg); border: 1px solid rgba(239,68,68,0.4); color: #fca5a5; display: flex; }
+
+  /* Filter & Bulk Bar */
+  .toolbar {
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+  }
+  .filter-pills { display: flex; gap: 5px; flex-wrap: wrap; }
+  .fpill {
+    padding: 4px 10px; border-radius: 999px; font-size: 12px;
+    background: var(--surface); border: 1px solid var(--border); color: var(--muted); cursor: pointer;
+  }
+  .fpill.active { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+
+  /* Diff Table */
+  .table-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 320px;
+  }
+  .table-scroll { overflow: auto; flex: 1; max-height: calc(100vh - 380px); min-height: 280px; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.8px; }
+  thead th {
+    position: sticky; top: 0; z-index: 2;
+    background: #162032;
+    border-bottom: 1px solid var(--border);
+    text-align: left;
+    padding: 9px 10px;
+    color: var(--muted);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  tbody td { padding: 7px 10px; border-bottom: 1px solid rgba(51,65,85,0.55); vertical-align: middle; }
+  tbody tr:hover { background: rgba(59,130,246,0.06); }
+  tr.folder-row { background: rgba(15,23,42,0.7); font-weight: 600; }
+  tr.folder-row td { padding: 6px 10px; color: #cbd5e1; border-bottom: 1px solid var(--border); }
+  tr.row-identical { opacity: 0.6; }
+  .mono { font-family: 'Cascadia Code', Consolas, monospace; font-size: 12px; }
+  .sub-meta { font-size: 11.5px; color: var(--muted); }
+
+  /* Status & Action Badges */
+  .badge {
+    display: inline-block; padding: 2px 8px; border-radius: 6px;
+    font-size: 11.5px; font-weight: 600; white-space: nowrap;
+  }
+  .b-newer-local { background: var(--green-bg); color: #4ade80; }
+  .b-newer-remote { background: var(--cyan-bg); color: #22d3ee; }
+  .b-only-local { background: rgba(59,130,246,0.18); color: #60a5fa; }
+  .b-only-remote { background: var(--purple-bg); color: #c084fc; }
+  .b-diff { background: var(--amber-bg); color: #fbbf24; }
+  .b-same { background: rgba(148,163,184,0.12); color: var(--muted); }
+  .b-act-copy { background: rgba(59,130,246,0.2); color: #93c5fd; }
+  .b-act-overwrite { background: var(--amber-bg); color: #fcd34d; }
+  .b-act-danger { background: var(--red-bg); color: #fca5a5; }
+  .b-act-skip { color: var(--muted); }
+
+  .empty-state {
+    padding: 50px 20px; text-align: center; color: var(--muted);
+  }
+  .empty-state h3 { color: var(--text); margin-bottom: 6px; font-size: 15px; }
+
+  /* Modal */
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(2,6,23,0.75);
+    display: none; align-items: center; justify-content: center; z-index: 100; padding: 16px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; width: 100%; max-width: 580px;
+    max-height: 85vh; display: flex; flex-direction: column;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+  }
+  .modal-header {
+    padding: 14px 16px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .modal-header h2 { font-size: 15px; }
+  .modal-body { padding: 14px 16px; overflow: auto; display: flex; flex-direction: column; gap: 12px; }
+  .modal-footer {
+    padding: 12px 16px; border-top: 1px solid var(--border);
+    display: flex; justify-content: flex-end; gap: 8px;
+  }
+
+  /* Remote browser list */
+  .dir-list {
+    border: 1px solid var(--border); border-radius: 8px; background: #0b1220;
+    max-height: 300px; overflow: auto;
+  }
+  .dir-item {
+    padding: 8px 12px; border-bottom: 1px solid rgba(51,65,85,0.4);
+    cursor: pointer; display: flex; align-items: center; gap: 8px;
+  }
+  .dir-item:hover { background: rgba(59,130,246,0.14); }
+  .dir-item:last-child { border-bottom: none; }
+
+  /* Confirm Summary Boxes */
+  .stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .stat-box {
+    background: #0b1220; border: 1px solid var(--border); border-radius: 8px; padding: 10px; text-align: center;
+  }
+  .stat-box .num { font-size: 20px; font-weight: 700; }
+  .stat-box .lbl { font-size: 11.5px; color: var(--muted); }
+  .warn-box {
+    background: var(--red-bg); border: 1px solid rgba(239,68,68,0.45);
+    border-radius: 8px; padding: 10px 12px; color: #fecaca; font-size: 12.5px;
+  }
+
+  /* Progress */
+  .progress-track {
+    width: 100%; height: 12px; background: #0b1220; border-radius: 999px; overflow: hidden; border: 1px solid var(--border);
+  }
+  .progress-fill {
+    height: 100%; width: 0%; background: linear-gradient(90deg, #3b82f6, #22c55e); transition: width 0.2s;
+  }
+  .log-box {
+    background: #0b1220; border: 1px solid var(--border); border-radius: 8px;
+    padding: 8px 10px; height: 180px; overflow: auto; font-family: Consolas, monospace; font-size: 11.5px; color: #cbd5e1;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="brand-icon">⇄</div>
+    <div>
+      <h1>LanSync</h1>
+    </div>
+    <div class="self-badge" id="selfBadge">Loading...</div>
+  </div>
+  <div class="header-right">
+    <select id="profileSelect" style="min-width:190px;">
+      <option value="">-- Saved Profiles --</option>
+    </select>
+    <button class="sm" onclick="saveCurrentProfile()">💾 Save Profile</button>
+    <button class="sm" onclick="deleteSelectedProfile()">🗑️</button>
+  </div>
+</header>
+
+<main>
+  <!-- Folder Pair & Direction -->
+  <div class="pair-grid">
+    <!-- Local Machine -->
+    <div class="card">
+      <div class="card-title">
+        <span>💻 เครื่องนี้ (Local): <span id="localNameLabel" style="color:var(--text);">...</span></span>
+        <span class="status-pill pill-ok">Ready</span>
+      </div>
+      <div class="row">
+        <input type="text" id="localRoot" placeholder="เลือกโฟลเดอร์เครื่องนี้ เช่น D:\workspace">
+        <button onclick="pickLocalFolder()">📁 Browse...</button>
+      </div>
+      <div class="sub-meta">รองรับชื่อโฟลเดอร์ต่างกัน และเปรียบเทียบ subfolder ย่อยทั้งหมด</div>
+    </div>
+
+    <!-- Direction Switcher -->
+    <div class="card dir-card">
+      <div class="card-title" style="justify-content:center;">ทิศทางการ Sync</div>
+      <div class="dir-toggle">
+        <button id="btnDirL2R" class="dir-btn active" onclick="setDirection('local_to_remote')">
+          Local ──▶ Remote
+        </button>
+        <button id="btnDirR2L" class="dir-btn" onclick="setDirection('remote_to_local')">
+          Remote ──▶ Local
+        </button>
+      </div>
+      <select id="syncMode" class="mode-select" onchange="recomputeActionsAndRender()">
+        <option value="update">โหมด: Update &amp; Add (ไม่ลบไฟล์ส่วนเกิน)</option>
+        <option value="mirror">โหมด: Mirror (ลบไฟล์ส่วนเกินปลายทาง)</option>
+      </select>
+    </div>
+
+    <!-- Remote Machine -->
+    <div class="card">
+      <div class="card-title">
+        <span>🖥️ อีกเครื่องใน LAN (Remote)</span>
+        <span id="peerStatusPill" class="status-pill pill-neutral">Not connected</span>
+      </div>
+      <div class="row">
+        <select id="peerSelect" onchange="onPeerSelectChange()">
+          <option value="">-- ค้นหาเครื่องใน LAN อัตโนมัติ --</option>
+        </select>
+        <input type="text" id="peerAddress" placeholder="IP:Port เช่น 192.168.1.25:45778" style="max-width:200px;">
+        <button class="sm" onclick="testPeerConnection()">Test</button>
+      </div>
+      <div class="row">
+        <input type="text" id="remoteRoot" placeholder="เลือกโฟลเดอร์อีกเครื่อง เช่น C:\Users\me\my-workspace">
+        <button onclick="openRemoteBrowser()">📂 Browse Remote...</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Compare Bar -->
+  <div class="controls-bar">
+    <div class="controls-left">
+      <button class="primary" id="btnCompare" onclick="runCompare()">🔍 Compare Folders</button>
+      <label class="check-label" title="คำนวณ SHA-256 เพื่อความแม่นยำ 100% (ช้ากว่าตอนสแกนครั้งแรก แต่มี cache)">
+        <input type="checkbox" id="chkDeepHash"> Deep Compare (SHA-256)
+      </label>
+      <label class="check-label">
+        <input type="checkbox" id="chkShowIdentical" onchange="renderTable()"> แสดงไฟล์ที่เหมือนกัน
+      </label>
+      <button class="sm" onclick="openIgnoreModal()">🚫 Ignore Rules (<span id="ignoreCount">0</span>)</button>
+    </div>
+    <div class="controls-right">
+      <button class="sm" onclick="selectSmartNewer()">✨ เลือกเฉพาะไฟล์ใหม่/ที่ยังไม่มี</button>
+      <button class="sm" onclick="selectAllDiffs()">⚡ Replace All (เลือกทั้งหมด)</button>
+      <button class="sm" onclick="deselectAll()">ล้างการเลือก</button>
+      <button class="success" id="btnSync" onclick="openConfirmModal()" disabled>🚀 Sync Selected (0)</button>
+    </div>
+  </div>
+
+  <!-- Banners -->
+  <div id="banner" class="banner"></div>
+
+  <!-- Filters & Search -->
+  <div class="toolbar">
+    <div class="filter-pills" id="filterPills">
+      <div class="fpill active" data-filter="all" onclick="setFilter('all')">ทั้งหมด (<span id="cntAll">0</span>)</div>
+      <div class="fpill" data-filter="newer_local" onclick="setFilter('newer_local')">Local ใหม่กว่า (<span id="cntNL">0</span>)</div>
+      <div class="fpill" data-filter="newer_remote" onclick="setFilter('newer_remote')">Remote ใหม่กว่า (<span id="cntNR">0</span>)</div>
+      <div class="fpill" data-filter="only_local" onclick="setFilter('only_local')">เฉพาะ Local (<span id="cntOL">0</span>)</div>
+      <div class="fpill" data-filter="only_remote" onclick="setFilter('only_remote')">เฉพาะ Remote (<span id="cntOR">0</span>)</div>
+      <div class="fpill" data-filter="different_same_time" onclick="setFilter('different_same_time')">ขนาด/เนื้อหาต่างกัน (<span id="cntDiff">0</span>)</div>
+      <div class="fpill" data-filter="identical" onclick="setFilter('identical')">เหมือนกัน (<span id="cntSame">0</span>)</div>
+    </div>
+    <input type="text" id="searchBox" placeholder="🔎 ค้นหาชื่อไฟล์หรือโฟลเดอร์..." style="width:240px;" oninput="renderTable()">
+  </div>
+
+  <!-- Diff Table -->
+  <div class="table-wrap">
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:36px;"><input type="checkbox" id="chkMaster" onchange="toggleMasterCheck(this.checked)"></th>
+            <th>ไฟล์ / โฟลเดอร์</th>
+            <th style="width:170px;">Local (เครื่องนี้)</th>
+            <th style="width:185px;">สถานะเปรียบเทียบ</th>
+            <th style="width:170px;">Remote (อีกเครื่อง)</th>
+            <th style="width:175px;">สิ่งที่จะทำ (Action)</th>
+          </tr>
+        </thead>
+        <tbody id="diffBody">
+          <tr>
+            <td colspan="6">
+              <div class="empty-state">
+                <h3>พร้อมเปรียบเทียบโฟลเดอร์ผ่าน LAN</h3>
+                <p>1. เปิด <code>LanSync.exe</code> บนทั้ง PC และ Laptop &nbsp;|&nbsp; 2. เลือกโฟลเดอร์ทั้ง 2 ฝั่ง &nbsp;|&nbsp; 3. กด <strong>Compare Folders</strong></p>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</main>
+
+<!-- Remote Folder Browser Modal -->
+<div class="modal-backdrop" id="remoteBrowserModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>📂 เลือกโฟลเดอร์บนเครื่อง Remote</h2>
+      <button class="sm" onclick="closeModal('remoteBrowserModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="row">
+        <button class="sm" onclick="browseRemoteUp()">⬆ ขึ้นไป 1 ชั้น</button>
+        <input type="text" id="rbCurrentPath" readonly placeholder="Drives">
+        <button class="sm" onclick="createRemoteFolder()">+ โฟลเดอร์ใหม่</button>
+      </div>
+      <div class="dir-list" id="rbList"></div>
+    </div>
+    <div class="modal-footer">
+      <button onclick="closeModal('remoteBrowserModal')">ยกเลิก</button>
+      <button class="primary" onclick="confirmRemoteFolder()">เลือกโฟลเดอร์นี้</button>
+    </div>
+  </div>
+</div>
+
+<!-- Ignore Rules Modal -->
+<div class="modal-backdrop" id="ignoreModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>🚫 Ignore Rules (ไฟล์/โฟลเดอร์ที่ข้ามไม่ Sync)</h2>
+      <button class="sm" onclick="closeModal('ignoreModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="sub-meta">ใส่ 1 pattern ต่อ 1 บรรทัด (รองรับ wildcard เช่น <code>*.tmp</code>, <code>node_modules</code>, <code>.git</code>)</div>
+      <textarea id="ignoreTextarea" rows="12" class="mono"></textarea>
+    </div>
+    <div class="modal-footer">
+      <button onclick="resetDefaultIgnores()">คืนค่าเริ่มต้น</button>
+      <button onclick="closeModal('ignoreModal')">ยกเลิก</button>
+      <button class="primary" onclick="saveIgnores()">บันทึก</button>
+    </div>
+  </div>
+</div>
+
+<!-- Confirm Sync Modal -->
+<div class="modal-backdrop" id="confirmModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2>⚠️ ยืนยันก่อนเริ่ม Sync</h2>
+      <button class="sm" onclick="closeModal('confirmModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div id="confirmDirSummary" style="font-weight:600; font-size:14px;"></div>
+      <div class="stat-grid">
+        <div class="stat-box">
+          <div class="num" style="color:#60a5fa;" id="cfCopyCount">0</div>
+          <div class="lbl">คัดลอกไฟล์ใหม่</div>
+        </div>
+        <div class="stat-box">
+          <div class="num" style="color:#fbbf24;" id="cfOverwriteCount">0</div>
+          <div class="lbl">เขียนทับ (Replace)</div>
+        </div>
+        <div class="stat-box">
+          <div class="num" style="color:#f87171;" id="cfDeleteCount">0</div>
+          <div class="lbl">ลบไฟล์ส่วนเกิน</div>
+        </div>
+      </div>
+      <div id="cfTotalSize" class="sub-meta" style="text-align:center;"></div>
+      <div id="cfDangerWarning" class="warn-box" style="display:none;"></div>
+      <label class="check-label" style="margin-top:4px;">
+        <input type="checkbox" id="chkRecycleBin" checked>
+        ส่งไฟล์เก่าที่ถูกเขียนทับ/ลบ ลง <strong>Windows Recycle Bin</strong> (แนะนำเพื่อความปลอดภัย)
+      </label>
+    </div>
+    <div class="modal-footer">
+      <button onclick="closeModal('confirmModal')">ยกเลิก</button>
+      <button class="success" onclick="startSyncNow()">✅ ยืนยันและเริ่ม Sync</button>
+    </div>
+  </div>
+</div>
+
+<!-- Progress Modal -->
+<div class="modal-backdrop" id="progressModal">
+  <div class="modal" style="max-width:640px;">
+    <div class="modal-header">
+      <h2 id="progTitle">🚀 กำลัง Sync ไฟล์...</h2>
+    </div>
+    <div class="modal-body">
+      <div class="progress-track"><div class="progress-fill" id="progBar"></div></div>
+      <div style="display:flex; justify-content:space-between; font-size:12.5px;">
+        <span id="progFiles">0 / 0 files</span>
+        <span id="progBytes">0 MB / 0 MB</span>
+        <span id="progSpeed" style="color:var(--cyan); font-weight:600;">0 MB/s</span>
+      </div>
+      <div id="progCurrent" class="mono sub-meta" style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;"></div>
+      <div class="log-box" id="progLogs"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="danger" id="btnCancelSync" onclick="cancelSync()">⏹ ยกเลิก</button>
+      <button class="primary" id="btnCloseProg" style="display:none;" onclick="finishProgressModal(true)">🔄 ปิดและ Compare ใหม่</button>
+      <button id="btnCloseProgOnly" style="display:none;" onclick="finishProgressModal(false)">ปิด</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let selfInfo = null;
+let defaultIgnores = [];
+let ignorePatterns = [];
+let discoveredPeers = [];
+let profiles = [];
+let direction = 'local_to_remote'; // 'local_to_remote' | 'remote_to_local'
+let currentFilter = 'all';
+let compareData = null;
+let selectedPaths = new Set(); // relPaths checked for sync
+let rbParentPath = '';
+let progTimer = null;
+
+async function api(url, opts) {
+  const res = await fetch(url, opts);
+  const text = await res.text();
+  let data;
+  try { data = JSON.parse(text); } catch { data = { error: text }; }
+  if (!res.ok) throw new Error(data.error || ('HTTP ' + res.status));
+  return data;
+}
+
+async function init() {
+  selfInfo = await api('/api/self');
+  defaultIgnores = selfInfo.defaultIgnores || [];
+  ignorePatterns = [...defaultIgnores];
+  document.getElementById('ignoreCount').textContent = ignorePatterns.length;
+  document.getElementById('localNameLabel').textContent = selfInfo.name;
+  document.getElementById('selfBadge').innerHTML =
+    `เครื่องนี้: <strong>${esc(selfInfo.name)}</strong> (${esc((selfInfo.ips || []).join(', '))}:${selfInfo.port})`;
+
+  await refreshPeers();
+  setInterval(refreshPeers, 4000);
+  await loadProfiles();
+  updateDirectionLabels();
+}
+
+async function refreshPeers() {
+  try {
+    discoveredPeers = await api('/api/peers');
+    const sel = document.getElementById('peerSelect');
+    const prev = sel.value;
+    sel.innerHTML = '<option value="">-- เครื่องที่พบใน LAN (' + discoveredPeers.length + ') --</option>';
+    for (const p of discoveredPeers) {
+      const addr = p.Ip + ':' + p.Port;
+      const opt = document.createElement('option');
+      opt.value = addr;
+      opt.textContent = `${p.Name} (${addr})`;
+      sel.appendChild(opt);
+    }
+    if (prev && [...sel.options].some(o => o.value === prev)) sel.value = prev;
+  } catch {}
+}
+
+function onPeerSelectChange() {
+  const val = document.getElementById('peerSelect').value;
+  if (val) {
+    document.getElementById('peerAddress').value = val;
+    testPeerConnection();
+  }
+}
+
+async function testPeerConnection() {
+  const peer = document.getElementById('peerAddress').value.trim();
+  const pill = document.getElementById('peerStatusPill');
+  if (!peer) { pill.className = 'status-pill pill-neutral'; pill.textContent = 'Not connected'; return; }
+  pill.className = 'status-pill pill-warn';
+  pill.textContent = 'Connecting...';
+  try {
+    const res = await api('/api/remote/info?peer=' + encodeURIComponent(peer));
+    const skewSec = (res.clockSkewMs / 1000).toFixed(1);
+    pill.className = 'status-pill pill-ok';
+    pill.textContent = `${res.info.Name} • ${res.rttMs}ms` + (Math.abs(res.clockSkewMs) > 3000 ? ` • Clock ${skewSec}s` : '');
+    updateDirectionLabels(res.info.Name);
+  } catch (e) {
+    pill.className = 'status-pill pill-err';
+    pill.textContent = 'Offline / Error';
+  }
+}
+
+function setDirection(dir) {
+  direction = dir;
+  document.getElementById('btnDirL2R').classList.toggle('active', dir === 'local_to_remote');
+  document.getElementById('btnDirR2L').classList.toggle('active', dir === 'remote_to_local');
+  recomputeActionsAndRender();
+}
+
+function updateDirectionLabels(remoteName) {
+  const lName = selfInfo ? selfInfo.name : 'Local';
+  const rName = remoteName || (compareData && compareData.PeerName) || 'Remote';
+  document.getElementById('btnDirL2R').textContent = `${lName} ──▶ ${rName}`;
+  document.getElementById('btnDirR2L').textContent = `${rName} ──▶ ${lName}`;
+}
+
+async function pickLocalFolder() {
+  const cur = document.getElementById('localRoot').value.trim();
+  try {
+    const res = await api('/api/pick-folder', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ initialPath: cur })
+    });
+    if (res.path) document.getElementById('localRoot').value = res.path;
+  } catch (e) {
+    alert('Cannot open folder dialog: ' + e.message);
+  }
+}
+
+// === Remote Folder Browser ===
+async function openRemoteBrowser() {
+  const peer = document.getElementById('peerAddress').value.trim();
+  if (!peer) { alert('กรุณาเลือกหรือกรอก IP ของเครื่อง Remote ก่อนครับ'); return; }
+  openModal('remoteBrowserModal');
+  await loadRemoteDir(document.getElementById('remoteRoot').value.trim());
+}
+
+async function loadRemoteDir(path) {
+  const peer = document.getElementById('peerAddress').value.trim();
+  const list = document.getElementById('rbList');
+  list.innerHTML = '<div style="padding:16px; color:var(--muted);">Loading...</div>';
+  try {
+    const res = await api(`/api/remote/browse?peer=${encodeURIComponent(peer)}&path=${encodeURIComponent(path || '')}`);
+    if (res.Error) throw new Error(res.Error);
+    document.getElementById('rbCurrentPath').value = res.CurrentPath || '';
+    rbParentPath = res.ParentPath || '';
+    list.innerHTML = '';
+    if (!res.Entries || res.Entries.length === 0) {
+      list.innerHTML = '<div style="padding:16px; color:var(--muted);">(ไม่มีโฟลเดอร์ย่อย)</div>';
+      return;
+    }
+    for (const e of res.Entries) {
+      const div = document.createElement('div');
+      div.className = 'dir-item';
+      div.innerHTML = `<span>${e.IsDrive ? '💾' : '📁'}</span><span>${esc(e.Name)}</span>`;
+      div.onclick = () => loadRemoteDir(e.FullPath);
+      list.appendChild(div);
+    }
+  } catch (e) {
+    list.innerHTML = `<div style="padding:16px; color:#fca5a5;">Error: ${esc(e.message)}</div>`;
+  }
+}
+
+function browseRemoteUp() { loadRemoteDir(rbParentPath); }
+
+async function createRemoteFolder() {
+  const cur = document.getElementById('rbCurrentPath').value.trim();
+  if (!cur) { alert('กรุณาเข้าไปใน Drive ก่อนสร้างโฟลเดอร์ใหม่'); return; }
+  const name = prompt('ชื่อโฟลเดอร์ใหม่:');
+  if (!name || !name.trim()) return;
+  const peer = document.getElementById('peerAddress').value.trim();
+  const sep = cur.endsWith('\\') ? '' : '\\';
+  try {
+    await api('/api/remote/mkdir', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ peer, path: cur + sep + name.trim() })
+    });
+    await loadRemoteDir(cur);
+  } catch (e) { alert('สร้างโฟลเดอร์ไม่สำเร็จ: ' + e.message); }
+}
+
+function confirmRemoteFolder() {
+  const cur = document.getElementById('rbCurrentPath').value.trim();
+  if (!cur) { alert('กรุณาเลือกโฟลเดอร์ก่อน'); return; }
+  document.getElementById('remoteRoot').value = cur;
+  closeModal('remoteBrowserModal');
+}
+
+// === Compare ===
+async function runCompare() {
+  const localRoot = document.getElementById('localRoot').value.trim();
+  const peerAddress = document.getElementById('peerAddress').value.trim();
+  const remoteRoot = document.getElementById('remoteRoot').value.trim();
+  if (!localRoot || !peerAddress || !remoteRoot) {
+    showBanner('err', 'กรุณาระบุโฟลเดอร์ Local, เครื่อง Remote และโฟลเดอร์ Remote ให้ครบก่อนครับ');
+    return;
+  }
+
+  hideBanner();
+  const btn = document.getElementById('btnCompare');
+  btn.disabled = true;
+  btn.textContent = '⏳ กำลังสแกนและเปรียบเทียบ...';
+
+  try {
+    const res = await api('/api/compare', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        LocalRoot: localRoot,
+        PeerAddress: peerAddress,
+        RemoteRoot: remoteRoot,
+        IgnorePatterns: ignorePatterns,
+        DeepHash: document.getElementById('chkDeepHash').checked,
+        TimeToleranceSec: 2
+      })
+    });
+
+    if (res.Error) {
+      showBanner('err', res.Error);
+      return;
+    }
+
+    compareData = res;
+    updateDirectionLabels(res.PeerName);
+    document.getElementById('peerStatusPill').className = 'status-pill pill-ok';
+    document.getElementById('peerStatusPill').textContent = res.PeerName + ' • Connected';
+
+    const msgs = [];
+    if (res.ClockSkewWarning) {
+      msgs.push(`⚠️ เวลาของทั้งสองเครื่องต่างกัน ${(res.ClockSkewMs / 1000).toFixed(1)} วินาที (ระบบชดเชยเวลาให้อัตโนมัติตอนเปรียบเทียบแล้ว)`);
+    }
+    if (res.Warnings && res.Warnings.length > 0) {
+      msgs.push(`⚠️ มีไฟล์/โฟลเดอร์ที่ข้ามไป ${res.Warnings.length} รายการ (เช่น symlink หรือไม่มีสิทธิ์อ่าน)`);
+    }
+    if (msgs.length > 0) showBanner('warn', msgs.join(' &nbsp;|&nbsp; '));
+
+    selectSmartNewer();
+  } catch (e) {
+    showBanner('err', 'Compare ล้มเหลว: ' + e.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '🔍 Compare Folders';
+  }
+}
+
+// Compute what action an item would take given current direction & syncMode
+function getItemAction(item) {
+  if (item.Status === 'identical') return null;
+  const mode = document.getElementById('syncMode').value;
+
+  if (direction === 'local_to_remote') {
+    if (item.Status === 'only_local') return { action: 'copy_to_remote', label: 'Copy ──▶', kind: 'copy', size: item.LocalSize, mtime: item.LocalMtimeMs, danger: false };
+    if (item.Status === 'only_remote') {
+      if (mode === 'mirror') return { action: 'delete_remote', label: '🗑️ Delete Remote', kind: 'delete', size: 0, mtime: 0, danger: true };
+      return null;
+    }
+    if (item.Status === 'newer_local' || item.Status === 'different_same_time') {
+      return { action: 'copy_to_remote', label: 'Overwrite ──▶', kind: 'overwrite', size: item.LocalSize, mtime: item.LocalMtimeMs, danger: false };
+    }
+    if (item.Status === 'newer_remote') {
+      return { action: 'copy_to_remote', label: '⚠️ Overwrite Newer ──▶', kind: 'overwrite', size: item.LocalSize, mtime: item.LocalMtimeMs, danger: true };
+    }
+  } else {
+    if (item.Status === 'only_remote') return { action: 'copy_to_local', label: '◀── Copy', kind: 'copy', size: item.RemoteSize, mtime: item.RemoteMtimeMs, danger: false };
+    if (item.Status === 'only_local') {
+      if (mode === 'mirror') return { action: 'delete_local', label: '🗑️ Delete Local', kind: 'delete', size: 0, mtime: 0, danger: true };
+      return null;
+    }
+    if (item.Status === 'newer_remote' || item.Status === 'different_same_time') {
+      return { action: 'copy_to_local', label: '◀── Overwrite', kind: 'overwrite', size: item.RemoteSize, mtime: item.RemoteMtimeMs, danger: false };
+    }
+    if (item.Status === 'newer_local') {
+      return { action: 'copy_to_local', label: '◀── ⚠️ Overwrite Newer', kind: 'overwrite', size: item.RemoteSize, mtime: item.RemoteMtimeMs, danger: true };
+    }
+  }
+  return null;
+}
+
+function selectSmartNewer() {
+  selectedPaths.clear();
+  if (!compareData) { renderTable(); return; }
+  for (const item of compareData.Items) {
+    const act = getItemAction(item);
+    if (act && !act.danger) selectedPaths.add(item.RelPath);
+  }
+  renderTable();
+}
+
+function selectAllDiffs() {
+  selectedPaths.clear();
+  if (!compareData) { renderTable(); return; }
+  for (const item of compareData.Items) {
+    const act = getItemAction(item);
+    if (act) selectedPaths.add(item.RelPath);
+  }
+  renderTable();
+}
+
+function deselectAll() {
+  selectedPaths.clear();
+  renderTable();
+}
+
+function recomputeActionsAndRender() {
+  if (!compareData) return;
+  // Drop selections that no longer have a valid action
+  for (const p of [...selectedPaths]) {
+    const item = compareData.Items.find(x => x.RelPath === p);
+    if (!item || !getItemAction(item)) selectedPaths.delete(p);
+  }
+  renderTable();
+}
+
+function setFilter(f) {
+  currentFilter = f;
+  document.querySelectorAll('.fpill').forEach(el => el.classList.toggle('active', el.dataset.filter === f));
+  renderTable();
+}
+
+function toggleMasterCheck(checked) {
+  if (!compareData) return;
+  const visible = getVisibleItems();
+  for (const item of visible) {
+    if (getItemAction(item)) {
+      if (checked) selectedPaths.add(item.RelPath);
+      else selectedPaths.delete(item.RelPath);
+    }
+  }
+  renderTable();
+}
+
+function toggleFolderCheck(folder, checked) {
+  const visible = getVisibleItems().filter(x => x.Folder === folder);
+  for (const item of visible) {
+    if (getItemAction(item)) {
+      if (checked) selectedPaths.add(item.RelPath);
+      else selectedPaths.delete(item.RelPath);
+    }
+  }
+  renderTable();
+}
+
+function toggleFileCheck(relPath, checked) {
+  if (checked) selectedPaths.add(relPath);
+  else selectedPaths.delete(relPath);
+  updateSyncButton();
+}
+
+function getVisibleItems() {
+  if (!compareData) return [];
+  const showSame = document.getElementById('chkShowIdentical').checked;
+  const q = document.getElementById('searchBox').value.trim().toLowerCase();
+  return compareData.Items.filter(item => {
+    if (currentFilter === 'all' && !showSame && item.Status === 'identical') return false;
+    if (currentFilter !== 'all' && item.Status !== currentFilter) return false;
+    if (q && !item.RelPath.toLowerCase().includes(q)) return false;
+    return true;
+  });
+}
+
+function renderTable() {
+  const tbody = document.getElementById('diffBody');
+  if (!compareData) return;
+
+  // Update counts
+  const counts = { newer_local: 0, newer_remote: 0, only_local: 0, only_remote: 0, different_same_time: 0, identical: 0 };
+  for (const it of compareData.Items) if (counts[it.Status] !== undefined) counts[it.Status]++;
+  const diffTotal = compareData.Items.length - counts.identical;
+  document.getElementById('cntAll').textContent = diffTotal;
+  document.getElementById('cntNL').textContent = counts.newer_local;
+  document.getElementById('cntNR').textContent = counts.newer_remote;
+  document.getElementById('cntOL').textContent = counts.only_local;
+  document.getElementById('cntOR').textContent = counts.only_remote;
+  document.getElementById('cntDiff').textContent = counts.different_same_time;
+  document.getElementById('cntSame').textContent = counts.identical;
+
+  const visible = getVisibleItems();
+  if (visible.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="6"><div class="empty-state"><h3>${diffTotal === 0 ? '🎉 โฟลเดอร์ทั้งสองฝั่งเหมือนกัน 100% แล้ว!' : 'ไม่พบไฟล์ที่ตรงกับตัวกรอง'}</h3></div></td></tr>`;
+    updateSyncButton();
+    return;
+  }
+
+  // Group by folder
+  const groups = new Map();
+  for (const it of visible) {
+    if (!groups.has(it.Folder)) groups.set(it.Folder, []);
+    groups.get(it.Folder).push(it);
+  }
+
+  let html = '';
+  for (const [folder, items] of groups.entries()) {
+    const actionable = items.filter(it => getItemAction(it));
+    const allChecked = actionable.length > 0 && actionable.every(it => selectedPaths.has(it.RelPath));
+    const folderLabel = folder ? '📁 ' + folder : '📁 (Root Folder)';
+
+    html += `<tr class="folder-row">
+      <td>${actionable.length > 0 ? `<input type="checkbox" ${allChecked ? 'checked' : ''} onchange="toggleFolderCheck('${escAttr(folder)}', this.checked)">` : ''}</td>
+      <td colspan="5">${esc(folderLabel)} <span class="sub-meta">(${items.length} ไฟล์)</span></td>
+    </tr>`;
+
+    for (const it of items) {
+      const act = getItemAction(it);
+      const checked = selectedPaths.has(it.RelPath);
+      const st = formatStatus(it);
+      const actHtml = act
+        ? `<span class="badge ${act.danger ? 'b-act-danger' : (act.kind === 'copy' ? 'b-act-copy' : 'b-act-overwrite')}">${act.label}</span>`
+        : `<span class="b-act-skip">— ข้าม —</span>`;
+
+      html += `<tr class="${it.Status === 'identical' ? 'row-identical' : ''}">
+        <td>${act ? `<input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleFileCheck('${escAttr(it.RelPath)}', this.checked)">` : ''}</td>
+        <td class="mono">${esc(it.FileName)}</td>
+        <td>${it.ExistsLocal ? `<div>${formatBytes(it.LocalSize)}</div><div class="sub-meta">${formatDate(it.LocalMtimeMs)}</div>` : '<span class="sub-meta">— ไม่มี —</span>'}</td>
+        <td><span class="badge ${st.cls}">${st.text}</span></td>
+        <td>${it.ExistsRemote ? `<div>${formatBytes(it.RemoteSize)}</div><div class="sub-meta">${formatDate(it.RemoteMtimeMs)}</div>` : '<span class="sub-meta">— ไม่มี —</span>'}</td>
+        <td>${actHtml}</td>
+      </tr>`;
+    }
+  }
+
+  tbody.innerHTML = html;
+  updateSyncButton();
+}
+
+function updateSyncButton() {
+  const btn = document.getElementById('btnSync');
+  if (!compareData || selectedPaths.size === 0) {
+    btn.disabled = true;
+    btn.textContent = '🚀 Sync Selected (0)';
+    return;
+  }
+  let bytes = 0;
+  for (const p of selectedPaths) {
+    const it = compareData.Items.find(x => x.RelPath === p);
+    if (!it) continue;
+    const act = getItemAction(it);
+    if (act) bytes += act.size;
+  }
+  btn.disabled = false;
+  btn.textContent = `🚀 Sync Selected (${selectedPaths.size} ไฟล์ • ${formatBytes(bytes)})`;
+}
+
+// === Confirm & Execute Sync ===
+function openConfirmModal() {
+  if (!compareData || selectedPaths.size === 0) return;
+
+  let copyCnt = 0, overwriteCnt = 0, delCnt = 0, overwriteNewerCnt = 0, totalBytes = 0;
+  for (const p of selectedPaths) {
+    const it = compareData.Items.find(x => x.RelPath === p);
+    if (!it) continue;
+    const act = getItemAction(it);
+    if (!act) continue;
+    totalBytes += act.size;
+    if (act.kind === 'copy') copyCnt++;
+    else if (act.kind === 'overwrite') {
+      overwriteCnt++;
+      if (act.danger) overwriteNewerCnt++;
+    } else if (act.kind === 'delete') delCnt++;
+  }
+
+  const lName = selfInfo ? selfInfo.name : 'Local';
+  const rName = compareData.PeerName || 'Remote';
+  document.getElementById('confirmDirSummary').textContent = direction === 'local_to_remote'
+    ? `ทิศทาง: ${lName} (${compareData.LocalRoot}) ──▶ ${rName} (${compareData.RemoteRoot})`
+    : `ทิศทาง: ${rName} (${compareData.RemoteRoot}) ──▶ ${lName} (${compareData.LocalRoot})`;
+
+  document.getElementById('cfCopyCount').textContent = copyCnt;
+  document.getElementById('cfOverwriteCount').textContent = overwriteCnt;
+  document.getElementById('cfDeleteCount').textContent = delCnt;
+  document.getElementById('cfTotalSize').textContent = `ขนาดข้อมูลที่จะโอนทั้งหมด: ${formatBytes(totalBytes)}`;
+
+  const warnBox = document.getElementById('cfDangerWarning');
+  const warnings = [];
+  if (overwriteNewerCnt > 0) warnings.push(`• มีไฟล์ <strong>${overwriteNewerCnt} ไฟล์</strong> ที่ฝั่งปลายทาง <u>ใหม่กว่า</u> แต่กำลังจะถูกเขียนทับด้วยไฟล์ที่เก่ากว่า!`);
+  if (delCnt > 0) warnings.push(`• โหมด Mirror จะทำการ <strong>ลบไฟล์ ${delCnt} ไฟล์</strong> ที่ไม่มีในฝั่งต้นทาง!`);
+  if (warnings.length > 0) {
+    warnBox.innerHTML = '<strong>⚠️ คำเตือนสำคัญ:</strong><br>' + warnings.join('<br>');
+    warnBox.style.display = 'block';
+  } else {
+    warnBox.style.display = 'none';
+  }
+
+  openModal('confirmModal');
+}
+
+async function startSyncNow() {
+  closeModal('confirmModal');
+  const actions = [];
+  for (const p of selectedPaths) {
+    const it = compareData.Items.find(x => x.RelPath === p);
+    if (!it) continue;
+    const act = getItemAction(it);
+    if (!act) continue;
+    actions.push({ RelPath: it.RelPath, Action: act.action, Size: act.size, MtimeMs: act.mtime });
+  }
+
+  openModal('progressModal');
+  document.getElementById('progTitle').textContent = '🚀 กำลัง Sync ไฟล์...';
+  document.getElementById('btnCancelSync').style.display = 'inline-flex';
+  document.getElementById('btnCloseProg').style.display = 'none';
+  document.getElementById('btnCloseProgOnly').style.display = 'none';
+  document.getElementById('progLogs').textContent = 'Starting sync...';
+
+  try {
+    await api('/api/sync/start', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        LocalRoot: compareData.LocalRoot,
+        PeerAddress: compareData.PeerAddress,
+        RemoteRoot: compareData.RemoteRoot,
+        UseRecycleBin: document.getElementById('chkRecycleBin').checked,
+        Actions: actions
+      })
+    });
+    pollSyncProgress();
+  } catch (e) {
+    document.getElementById('progLogs').textContent = 'Failed to start: ' + e.message;
+    document.getElementById('btnCancelSync').style.display = 'none';
+    document.getElementById('btnCloseProgOnly').style.display = 'inline-flex';
+  }
+}
+
+function pollSyncProgress() {
+  if (progTimer) clearInterval(progTimer);
+  const update = async () => {
+    try {
+      const p = await api('/api/sync/status');
+      const pct = p.TotalBytes > 0
+        ? Math.min(100, (p.DoneBytes / p.TotalBytes) * 100)
+        : (p.TotalFiles > 0 ? Math.min(100, (p.DoneFiles / p.TotalFiles) * 100) : 100);
+
+      document.getElementById('progBar').style.width = pct.toFixed(1) + '%';
+      document.getElementById('progFiles').textContent = `${p.DoneFiles} / ${p.TotalFiles} ไฟล์` + (p.FailedFiles ? ` (ล้มเหลว ${p.FailedFiles})` : '');
+      document.getElementById('progBytes').textContent = `${formatBytes(p.DoneBytes)} / ${formatBytes(p.TotalBytes)}`;
+      document.getElementById('progSpeed').textContent = formatBytes(p.BytesPerSec) + '/s';
+      document.getElementById('progCurrent').textContent = p.CurrentFile ? `${p.CurrentAction}: ${p.CurrentFile}` : p.CurrentAction;
+
+      const logBox = document.getElementById('progLogs');
+      logBox.textContent = (p.Logs || []).join('\n');
+      logBox.scrollTop = logBox.scrollHeight;
+
+      if (p.State !== 'running') {
+        clearInterval(progTimer);
+        progTimer = null;
+        document.getElementById('progTitle').textContent = p.State === 'completed'
+          ? (p.FailedFiles > 0 ? '⚠️ Sync เสร็จสิ้น (มีบางไฟล์ผิดพลาด)' : '✅ Sync เสร็จสมบูรณ์!')
+          : '⏹ Sync หยุดทำงาน (' + p.State + ')';
+        document.getElementById('btnCancelSync').style.display = 'none';
+        document.getElementById('btnCloseProg').style.display = 'inline-flex';
+        document.getElementById('btnCloseProgOnly').style.display = 'inline-flex';
+      }
+    } catch {}
+  };
+  update();
+  progTimer = setInterval(update, 350);
+}
+
+async function cancelSync() {
+  await api('/api/sync/cancel', { method: 'POST' });
+}
+
+function finishProgressModal(recompare) {
+  closeModal('progressModal');
+  if (recompare) runCompare();
+}
+
+// === Ignore Rules ===
+function openIgnoreModal() {
+  document.getElementById('ignoreTextarea').value = ignorePatterns.join('\n');
+  openModal('ignoreModal');
+}
+function resetDefaultIgnores() {
+  document.getElementById('ignoreTextarea').value = defaultIgnores.join('\n');
+}
+function saveIgnores() {
+  ignorePatterns = document.getElementById('ignoreTextarea').value
+    .split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+  document.getElementById('ignoreCount').textContent = ignorePatterns.length;
+  closeModal('ignoreModal');
+}
+
+// === Profiles ===
+async function loadProfiles() {
+  try {
+    profiles = await api('/api/profiles');
+    const sel = document.getElementById('profileSelect');
+    sel.innerHTML = '<option value="">-- Saved Profiles (' + profiles.length + ') --</option>';
+    for (const p of profiles) {
+      const opt = document.createElement('option');
+      opt.value = p.Id;
+      opt.textContent = p.Name;
+      sel.appendChild(opt);
+    }
+    sel.onchange = () => {
+      const p = profiles.find(x => x.Id === sel.value);
+      if (!p) return;
+      document.getElementById('localRoot').value = p.LocalRoot || '';
+      document.getElementById('peerAddress').value = p.PeerAddress || '';
+      document.getElementById('remoteRoot').value = p.RemoteRoot || '';
+      if (p.Direction) setDirection(p.Direction);
+      if (p.IgnorePatterns && p.IgnorePatterns.length) {
+        ignorePatterns = [...p.IgnorePatterns];
+        document.getElementById('ignoreCount').textContent = ignorePatterns.length;
+      }
+      testPeerConnection();
+    };
+  } catch {}
+}
+
+async function saveCurrentProfile() {
+  const name = prompt('ตั้งชื่อ Profile เช่น "PC ↔ Laptop Workspace":');
+  if (!name || !name.trim()) return;
+  await api('/api/profiles', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      Name: name.trim(),
+      LocalRoot: document.getElementById('localRoot').value.trim(),
+      PeerAddress: document.getElementById('peerAddress').value.trim(),
+      RemoteRoot: document.getElementById('remoteRoot').value.trim(),
+      Direction: direction,
+      IgnorePatterns: ignorePatterns
+    })
+  });
+  await loadProfiles();
+}
+
+async function deleteSelectedProfile() {
+  const id = document.getElementById('profileSelect').value;
+  if (!id) return;
+  if (!confirm('ลบ Profile นี้?')) return;
+  await api('/api/profiles?id=' + encodeURIComponent(id), { method: 'DELETE' });
+  await loadProfiles();
+}
+
+// === Helpers ===
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+function showBanner(type, html) {
+  const b = document.getElementById('banner');
+  b.className = 'banner ' + type;
+  b.innerHTML = `<div>${html}</div><button class="sm" onclick="hideBanner()">✕</button>`;
+}
+function hideBanner() { document.getElementById('banner').className = 'banner'; }
+
+function formatStatus(it) {
+  switch (it.Status) {
+    case 'newer_local': return { cls: 'b-newer-local', text: 'Local ใหม่กว่า (' + formatDiff(it.TimeDiffMs) + ')' };
+    case 'newer_remote': return { cls: 'b-newer-remote', text: 'Remote ใหม่กว่า (' + formatDiff(-it.TimeDiffMs) + ')' };
+    case 'only_local': return { cls: 'b-only-local', text: 'มีเฉพาะ Local' };
+    case 'only_remote': return { cls: 'b-only-remote', text: 'มีเฉพาะ Remote' };
+    case 'different_same_time': return { cls: 'b-diff', text: 'ขนาด/เนื้อหาต่างกัน' };
+    default: return { cls: 'b-same', text: 'เหมือนกัน' };
+  }
+}
+
+function formatDiff(ms) {
+  const s = Math.max(1, Math.floor(ms / 1000));
+  if (s < 60) return '+' + s + 's';
+  if (s < 3600) return '+' + Math.floor(s / 60) + 'm';
+  if (s < 86400) return '+' + Math.floor(s / 3600) + 'h ' + Math.floor((s % 3600) / 60) + 'm';
+  return '+' + Math.floor(s / 86400) + 'd';
+}
+
+function formatBytes(b) {
+  if (!b || b <= 0) return '0 B';
+  const u = ['B', 'KB', 'MB', 'GB', 'TB'];
+  const i = Math.min(u.length - 1, Math.floor(Math.log(b) / Math.log(1024)));
+  return (b / Math.pow(1024, i)).toFixed(i === 0 ? 0 : 1) + ' ' + u[i];
+}
+
+function formatDate(ms) {
+  if (!ms) return '';
+  const d = new Date(ms);
+  const pad = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+}
+
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+}
+function escAttr(s) {
+  return String(s == null ? '' : s).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+}
+
+init();
+</script>
+</body>
+</html>
